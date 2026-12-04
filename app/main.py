@@ -2,13 +2,20 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException
 from app.schemas import PaymentCreate
 from app.database import get_payment, insert_payment
+from contextlib import asynccontextmanager
+from app import database
 
 import httpx
 
 from app.database import get_payment, insert_payment, record_gateway_result
 from app.gateway import create_pix_charge
 
-app = FastAPI(telemetry={"logs": False})
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    database.init_db()
+    yield
+
+app = FastAPI(telemetry={"logs": False}, lifespan=lifespan)
 
 @app.get("/health")
 
