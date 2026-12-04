@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.schemas import PaymentCreate
+from app.database import insert_payment
 
 app = FastAPI(telemetry={"logs": False})
 
@@ -8,7 +9,6 @@ app = FastAPI(telemetry={"logs": False})
 async def check_health():
     return {"status": "ok"}
 
-@app.post("/payments")
-async def create_payment(payment: PaymentCreate):
-    payment = {'amount_cents' : payment.amount_cents}
-    return payment
+@app.post("/payments", status_code=201)
+def create_payment(payment: PaymentCreate):
+    return insert_payment(payment.amount_cents)
