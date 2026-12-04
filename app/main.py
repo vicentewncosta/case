@@ -27,6 +27,19 @@ def create_payment(payment: PaymentCreate):
             status_code=504,
             detail={"message": "Tempo de resposta do gateway excedido", "id": payment_id},
         )
+    except httpx.HTTPStatusError as erro:
+        if erro.response.status_code == 400:
+            record_gateway_result(payment_id, None, "failed")
+            raise HTTPException(
+                status_code=502,
+                detail={"message": "O gateway recusou a cobrança", "id": payment_id},
+            ) from erro 
+
+        raise HTTPException(
+            status_code=502,
+            detail={"message": "Erro na resposta do gateway", "id": payment_id},
+        ) from erro 
+    
     except httpx.HTTPError:
         raise HTTPException(
             status_code=502,

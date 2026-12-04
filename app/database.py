@@ -40,7 +40,7 @@ def get_payment(payment_id: str):
         ).fetchone()
     return dict(row) if row is not None else None
 
-def record_gateway_result(payment_id: str, provider_id: str, status: str):
+def record_gateway_result(payment_id: str, provider_id: str | None, status: str):
     with closing(sqlite3.connect(DB_PATH)) as connection: 
         connection.execute(
             "UPDATE payments SET provider_id = ?, status = ? WHERE id = ?",
