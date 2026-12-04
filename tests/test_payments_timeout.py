@@ -15,7 +15,6 @@ class PaymentTimeoutTest(unittest.TestCase):
             banco = Path(pasta) / "teste.sqlite3"
 
             with patch.object(database, "DB_PATH", banco):
-                database.init_db()
 
                 with TestClient(app) as client:
                     with patch("app.main.create_pix_charge") as gateway:
@@ -42,7 +41,6 @@ class PaymentTimeoutTest(unittest.TestCase):
             banco = Path(pasta) / "teste.sqlite3"
 
             with patch.object(database, "DB_PATH", banco):
-                database.init_db()
 
                 with TestClient(app) as client:
                     with patch("app.main.create_pix_charge", side_effect=erro) as gateway:
