@@ -3,6 +3,11 @@ from fastapi import FastAPI, HTTPException
 from app.schemas import PaymentCreate
 from app.database import get_payment, insert_payment
 
+import httpx
+
+from app.database import get_payment, insert_payment, record_gateway_result
+from app.gateway import create_pix_charge
+
 app = FastAPI(telemetry={"logs": False})
 
 @app.get("/health")
@@ -12,7 +17,24 @@ async def check_health():
 
 @app.post("/payments", status_code=201)
 def create_payment(payment: PaymentCreate):
-    return insert_payment(payment.amount_cents)
+    local_payment = insert_payment(payment.amount_cents)
+    payment_id = local_payment["id"]
+
+    try:
+        charge = create_pix_charge(payment.amount_cents, payment_id)
+    except httpx.TimeoutException:
+        raise HTTPException(
+            status_code=504,
+            detail={"message": "Tempo de resposta do gateway excedido", "id": payment_id},
+        )
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=502,
+            detail={"message": "Falha na integração com o gateway", "id": payment_id},
+        )
+
+    record_gateway_result(payment_id, charge["id"], charge["status"])
+    return get_payment(payment_id)
 
 @app.get("/payments/{payment_id}")
 def read_payment(payment_id: UUID):
