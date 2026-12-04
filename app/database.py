@@ -30,3 +30,12 @@ def insert_payment(amount_cents: int):
         )
         connection.commit()
     return {"id": payment_id, "amount_cents": amount_cents, "status": status}
+
+def get_payment(payment_id: str):
+    with closing(sqlite3.connect(DB_PATH)) as connection:
+        connection.row_factory = sqlite3.Row
+        row = connection.execute(
+            "SELECT id, amount_cents, status FROM payments WHERE id = ?",
+            (payment_id,),
+        ).fetchone()
+    return dict(row) if row is not None else None
