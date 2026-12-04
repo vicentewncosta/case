@@ -21,7 +21,7 @@ def init_db():
 
 def insert_payment(amount_cents: int):
     payment_id = str(uuid4())
-    status = "pending"
+    status = "processing"
 
     with closing(sqlite3.connect(DB_PATH)) as connection:
         connection.execute(
@@ -35,7 +35,15 @@ def get_payment(payment_id: str):
     with closing(sqlite3.connect(DB_PATH)) as connection:
         connection.row_factory = sqlite3.Row
         row = connection.execute(
-            "SELECT id, amount_cents, status FROM payments WHERE id = ?",
+            "SELECT id, amount_cents, status, provider_id FROM payments WHERE id = ?",
             (payment_id,),
         ).fetchone()
     return dict(row) if row is not None else None
+
+def record_gateway_result(payment_id: str, provider_id: str, status: str):
+    with closing(sqlite3.connect(DB_PATH)) as connection: 
+        connection.execute(
+            "UPDATE payments SET provider_id = ?, status = ? WHERE id = ?",
+            (provider_id, status.lower(), payment_id),
+        )
+        connection.commit()
